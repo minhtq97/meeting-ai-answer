@@ -251,6 +251,26 @@ async function main() {
       }, 'the lobby status');
     });
 
+    await step('meeting pages cannot read the key, and the panel can only reach the AI providers', async () => {
+      const read = await panel.evaluate(async () => {
+        const [tab] = await chrome.tabs.query({ url: 'https://meet.google.com/*' });
+        const [{ result }] = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: () => chrome.storage.local.get('settings').then((got) => `read ${Object.keys(got)}`, (err) => `refused: ${err.message}`),
+        });
+        return result;
+      });
+      assert.match(read, /^refused: /);
+      const blocked = await panel.evaluate(
+        () =>
+          new Promise((resolve) => {
+            document.addEventListener('securitypolicyviolation', (event) => resolve(event.effectiveDirective), { once: true });
+            fetch('https://example.com/').then(() => resolve('allowed'), () => {});
+          }),
+      );
+      assert.equal(blocked, 'connect-src');
+    });
+
     await step('asks to turn on captions once let in', async () => {
       await meet(() => window.fixture.admit());
       const s = await waitFor(async () => {

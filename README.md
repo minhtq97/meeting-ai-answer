@@ -319,7 +319,8 @@ meeting ends, the panel says how many lines were saved.
 ## Privacy
 
 - **Your API key** is stored only in this Chrome profile (`chrome.storage.local`). It is sent
-  only to the provider you picked.
+  only to the provider you picked. Scripts in the meeting pages cannot read it, but it is not
+  encrypted: someone who can use this Chrome profile can read it.
 - **Caption text** is sent to that provider only when an answer is asked for, or by
   auto-answer. The prompt holds the 8 lines said before the question by default; change this
   with **Caption lines sent as context**.
@@ -332,7 +333,8 @@ meeting ends, the panel says how many lines were saved.
 - **Meeting records** are kept in this Chrome profile (`chrome.storage.local`) until you delete
   them. They go to your AI provider only when you click **Summarize**. A record holds what
   everyone said: tell people when you record, and follow your company's rules.
-- The extension has no server of its own and does not send anything anywhere else.
+- The extension has no server of its own. Its pages can connect only to OpenAI and Google Gemini
+  (set in `manifest.json`).
 
 ## Troubleshooting
 
