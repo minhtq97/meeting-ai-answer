@@ -60,8 +60,6 @@ practice **Teams** meeting, "Weekly team sync", with four people, and the panel 
 3. Click **Download .md**. Then add your key and try **Summarize**.
 4. Click **Leave**. The panel says how many lines were saved.
 
-`npm run demo -- --interview` opens the practice job interview (Google Meet) instead.
-
 ---
 
 ## 4. Record a whole meeting

@@ -4,7 +4,7 @@
 - v1 read Telegram Web.
 - The user then clarified that the transcription comes from Google Meet or Microsoft Teams, so
   v2 reads live captions instead.
-- v2.1 added a knowledge base, interview-style answers and a practice demo.
+- v2.1 added a knowledge base, short spoken-style answers and a practice demo.
 
 A Chrome extension (Manifest V3, plain JavaScript, no build step). It reads the live captions of
 a meeting open in the browser, in Google Meet or the Teams web app. It answers the questions in
@@ -20,11 +20,11 @@ Chrome's side panel.
 | What happens to an answer | It shows in the side panel with **Copy**. Nothing is typed or sent into the meeting. |
 | Stack | Plain JavaScript. The folder loads directly with "Load unpacked". |
 | Own speech | Never auto-answered. Meet labels it "You", and for Teams the user sets **Your name in meetings**. |
-| Answer style | For reading while speaking in an interview, in easy words and the first person. **Detailed** (default): 1–2 direct sentences, 5–8 full-sentence bullets, an example. **Short**: 1 sentence, 3–5 bullets under 15 words. The AI never asks back. |
+| Answer style | For reading quickly during a meeting, in easy words and the first person. **Detailed** (default): 1–2 direct sentences, 5–8 full-sentence bullets, an example. **Short**: 1 sentence, 3–5 bullets under 15 words. The AI never asks back. |
 | Knowledge base first | When the notes cover the question, the answer uses **only** their content (own wording, facts, examples). The card shows the matching passages word for word ("From your notes", local `findMatches`: at least half the question's words and half their weight, one passage per question; notes are cut at question headings). Otherwise the answer carries a "Not in your notes" badge. |
 | Split questions | Auto-answer works per **speaker turn**. It waits until the speaker pauses for 1.5 s or someone else speaks, then checks and answers all their new lines as one question. Manual answers take the whole turn (`turnOf`). |
-| Meeting context | Default "Programming interview (software engineering)". The model reads lines as technical terms, fixes mis-heard words, treats a bare topic ("Microservices.") as a question, and writes a "Q: …" line when it fixed or guessed the question. Seen live: without it, "what is ACID" got a chemistry-or-clarify reply. |
-| Knowledge base | The user's files (resume, notes, prepared answers) are used **first**. Up to 4,000 characters go into the system prompt whole, which gives a stable prefix that providers can cache. Bigger ones send BM25-ranked passages in the message. |
+| Meeting context | Default: software engineering. The model reads lines as technical terms, fixes mis-heard words, treats a bare topic ("Microservices.") as a question, and writes a "Q: …" line when it fixed or guessed the question. Seen live: without it, "what is ACID" got a chemistry-or-clarify reply. |
+| Knowledge base | The user's files (notes, documents, prepared answers) are used **first**. Up to 4,000 characters go into the system prompt whole, which gives a stable prefix that providers can cache. Bigger ones send BM25-ranked passages in the message. |
 | Tokens and speed | Each answer is a paid request, so it stays small: short fixed rules, the 8 lines before the question without times, the question once, the lowest thinking effort each model takes, an output limit, and no new request for the same question after the same lines. See **Tokens and speed**. |
 
 Other ways we looked at and did not pick:
@@ -61,7 +61,7 @@ Other ways we looked at and did not pick:
   - `content/`: the reader and two adapters
   - `lib/`: settings, prompt, providers, stream parser
   - `panel/`: the side panel UI, with the Settings and Knowledge base screens
-  - `tools/demo.mjs`, `tools/demo/interview.html`: the practice interview
+  - `tools/demo.mjs`, `tools/demo/`: the practice meetings
   - `icons/`, `tools/make-icons.mjs`
   - `test/`: unit tests, fixture pages and the end-to-end test
 - **Side panel UI:** the connection and caption status, the live transcript, answer cards, the
@@ -342,7 +342,7 @@ with 30 lines on screen and the programming context:
 ## Testing
 
 - **Unit tests** (`npm test`, 46 tests):
-  - the SSE parser, prompts, the interview style, the question check, `NO_QUESTION`
+  - the SSE parser, prompts, the answer style, the question check, `NO_QUESTION`
   - provider requests and responses with a mocked `fetch`
   - settings, `tailAfter` and `mergeCaption`
   - knowledge-base chunking, ranking and context building
@@ -354,7 +354,7 @@ with 30 lines on screen and the programming context:
     reaches the system prompt
   - bullet rendering, turning the knowledge base off, and errors
 - **Practice run** (`npm run demo`): the real extension with the user's real key, against a
-  practice interview page.
+  practice meeting page.
 - **Not covered by tests:** a real meeting, and the real right-click menu.
 
 ## Out of scope

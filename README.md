@@ -5,11 +5,11 @@ meeting in your browser, and answers the questions people ask with **your own Op
 Gemini API key**.
 
 - The live transcript and the answers appear in Chrome's **side panel**, next to the meeting.
-- **Answers are made for interviews:** a direct answer, then easy bullet points, written as you
-  speaking, so you can glance at them and answer.
+- **Short, clear answers:** a direct answer first, then easy bullet points, so you can read them
+  quickly during the meeting.
 - **Fast and cheap:** a short prompt, the lowest thinking level each model takes, and no new
   request for a question you already asked. Each card shows how many tokens it used.
-- **Your knowledge base comes first.** Add your resume, project notes and prepared answers, and
+- **Your knowledge base comes first.** Add your project notes, documents and FAQs, and
   the AI builds answers from your real facts. It marks answers that are not in your notes.
 - You can answer any caption line, the latest question, or your own question about the meeting.
 - **Auto-answer** can answer new questions from other people as soon as they finish talking.
@@ -57,12 +57,7 @@ Chrome opens with the extension loaded and two windows:
 - **The extension panel** next to it. Watch **Meeting record** count the lines, then click
   **Download .md**. Add your key (gear icon) to try **Summarize** and the answers.
 
-The practice run sets **Meeting context** to *General meeting*. For the old practice
-interview (Google Meet, a mock interviewer asks common interview questions), run:
-
-```bash
-npm run demo -- --interview
-```
+The practice run sets **Meeting context** to *General meeting*.
 
 Your key and knowledge base are kept in `.demo-profile/`, so you only add them once. That
 folder is in `.gitignore`.
@@ -84,8 +79,7 @@ them.
 Click the **book icon** in the panel. Then:
 
 - **Add files:** `.txt`, `.md`, `.docx`, `.pdf`, `.csv`, `.json` or `.html`. Good choices are
-  your resume, a list of your projects with numbers, answers you prepared, and the job
-  description.
+  project notes, specs, reports with numbers, and answers to common questions.
 - **Or paste text** and give it a title.
 
 How it works:
@@ -183,8 +177,8 @@ You can switch at any time during the meeting. The next answer uses the new lang
 **Answer length:** **Detailed** (the default) gives 1–2 direct sentences, 5–8 full-sentence
 bullets, and a real example. **Short** gives one sentence and 3–5 short bullets.
 
-**Meeting context** tells the AI what the meeting is about. The default is *Programming
-interview (software engineering)*, and there are presets for frontend, backend, data and DevOps.
+**Meeting context** tells the AI what the meeting is about. The default is *software
+engineering*, and there are presets for frontend, backend, data and DevOps.
 Pick *General meeting* for other meetings. With a context, the AI:
 
 - reads words as technical terms ("what is ACID" means database transactions, not chemistry)
@@ -196,8 +190,8 @@ Pick *General meeting* for other meetings. With a context, the AI:
 
 Two more settings help a lot:
 
-- **Your instructions** are added to every request. For example: *The interview is for
-  a senior backend role.* You can also change the answer style here, for
+- **Your instructions** are added to every request. For example: *The meeting is about
+  our payments backend.* You can also change the answer style here, for
   example *Give only 3 bullets*.
 - **Your name in meetings** is your name as Teams shows it in captions. Your own lines are then
   never auto-answered. Google Meet already marks them as "You". In Teams, the panel also asks
@@ -328,7 +322,7 @@ meeting ends, the panel says how many lines were saved.
   with each answer.
 - The captions include what other people say. Follow your company's rules on AI tools and
   recording, and tell people when that is required.
-- Some interviews do not allow AI help. Check before you use it.
+- Some meetings do not allow AI help. Check before you use it.
 - **Answer cards** are kept in session storage, which is cleared when Chrome closes.
 - **Meeting records** are kept in this Chrome profile (`chrome.storage.local`) until you delete
   them. They go to your AI provider only when you click **Summarize**. A record holds what
@@ -377,4 +371,4 @@ Redraws `icons/*.png`.
 | `lib/` | Settings, prompt, OpenAI/Gemini client, stream parser, knowledge base (`knowledge.js`, `kb-files.js`), meeting record and summary (`transcript.js`) |
 | `panel/` | The side panel UI |
 | `test/` | Unit tests, fixture pages and the end-to-end test |
-| `tools/demo.mjs`, `tools/demo/` | The practice Teams meeting (`npm run demo`) and interview (`npm run demo -- --interview`) |
+| `tools/demo.mjs`, `tools/demo/` | The practice meetings (`npm run demo`) |
