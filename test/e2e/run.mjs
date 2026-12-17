@@ -313,7 +313,7 @@ async function main() {
       assert.equal(call.url, 'https://api.openai.com/v1/chat/completions');
       assert.equal(call.headers.authorization, 'Bearer sk-test');
       const [system, user] = call.body.messages;
-      assert.match(system.content, /interview or meeting/);
+      assert.match(system.content, /answer live in a meeting/);
       assert.match(system.content, /NO_QUESTION/);
       assert.match(user.content, /Meeting: Weekly Product Sync/);
       assert.match(user.content, /Avery Chen: Kickoff is at 10 AM\./);
@@ -390,7 +390,7 @@ async function main() {
       );
       assert.equal(call.headers['x-goog-api-key'], 'AIza-test');
       assert.deepEqual(call.body.generationConfig, { maxOutputTokens: 4000, thinkingConfig: { thinkingLevel: 'low' } });
-      assert.match(call.body.systemInstruction.parts[0].text, /interview or meeting/);
+      assert.match(call.body.systemInstruction.parts[0].text, /answer live in a meeting/);
       assert.match(call.body.contents[0].parts[0].text, /Answer:\nAvery Chen: Kickoff is at 10 AM\.$/);
     });
 
@@ -883,7 +883,7 @@ async function main() {
       await teams(() => window.fixture.say('Lê Thị Hoa', 'Keep Microsystems.'));
       await waitForCard(panel, 'Auto · Lê Thị Hoa', ai.nextOpenAI);
       const system = ai.openai.at(-1).body.messages[0].content;
-      assert.match(system, /Context: Programming interview \(software engineering\)\./);
+      assert.match(system, /Context: Software engineering\./);
       assert.match(system, /Never ask back/);
       const rendered = await panel.$eval('#answers .card .card-answer', (el) => ({
         asked: el.querySelector('p.asked')?.textContent,

@@ -9,7 +9,7 @@ test('missing or broken settings fall back to defaults', () => {
   assert.equal(DEFAULT_SETTINGS.questionsOnly, true);
   assert.equal(DEFAULT_SETTINGS.contextSize, 8);
   assert.equal(DEFAULT_SETTINGS.answerLanguage, 'auto');
-  assert.equal(DEFAULT_SETTINGS.context, 'Programming interview (software engineering)');
+  assert.equal(DEFAULT_SETTINGS.context, 'Software engineering');
 });
 
 test('values are cleaned and kept per provider', () => {

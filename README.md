@@ -371,4 +371,4 @@ Redraws `icons/*.png`.
 | `lib/` | Settings, prompt, OpenAI/Gemini client, stream parser, knowledge base (`knowledge.js`, `kb-files.js`), meeting record and summary (`transcript.js`) |
 | `panel/` | The side panel UI |
 | `test/` | Unit tests, fixture pages and the end-to-end test |
-| `tools/demo.mjs`, `tools/demo/` | The practice meetings (`npm run demo`) |
+| `tools/demo.mjs`, `tools/demo/` | The practice Teams meeting (`npm run demo`) |

@@ -26,7 +26,7 @@ test('only auto mode asks for NO_QUESTION', () => {
   const target = line({ text: 'ok thanks' });
   const auto = buildPrompt({ mode: 'auto', meeting, segments: [target], targets: [target] });
   assert.match(auto.system, /NO_QUESTION/);
-  assert.match(auto.system, /interview or meeting/);
+  assert.match(auto.system, /answer live in a meeting/);
   assert.match(auto.user, /Meeting: Weekly sync/);
   assert.match(auto.user, /New:\nAlice: ok thanks$/);
   assert.doesNotMatch(auto.user, /Earlier:/, 'the line being answered is not repeated as context');
@@ -142,8 +142,8 @@ test('passages of a big knowledge base go in the message, so the system prompt s
 
 test('the meeting context turns technical words into technical questions', () => {
   const target = line({ text: 'what is ACID' });
-  const { system } = buildPrompt({ mode: 'auto', targets: [target], context: 'Programming interview (software engineering)' });
-  assert.match(system, /Context: Programming interview \(software engineering\)\./);
+  const { system } = buildPrompt({ mode: 'auto', targets: [target], context: 'Software engineering' });
+  assert.match(system, /Context: Software engineering\./);
   assert.match(system, /"ACID"/);
   assert.match(system, /Never ask back/);
   assert.match(system, /start with "Q: /);
@@ -163,7 +163,7 @@ test('a short line naming a topic counts as a question', () => {
 test('the prompt stays small: short rules, 8 recent lines, no time stamps', () => {
   const segments = Array.from({ length: 30 }, (_, i) => line({ id: `s${i}`, order: i, text: `line number ${i} of the talk` }));
   const target = line({ id: 't', order: 31, text: 'What is a deadlock?' });
-  const { system, user } = buildPrompt({ mode: 'auto', segments: [...segments, target], targets: [target], context: 'Programming interview' });
+  const { system, user } = buildPrompt({ mode: 'auto', segments: [...segments, target], targets: [target], context: 'Software engineering' });
   assert.ok(system.length < 1800, `system prompt is ${system.length} characters`);
   assert.equal(user.split('\n').filter((l) => l.startsWith('Alice: line number')).length, 8);
   assert.doesNotMatch(user, /\[10:30\]/);

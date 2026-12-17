@@ -155,7 +155,7 @@ function renderKnowledgeLine() {
   const words = docs.reduce((sum, doc) => sum + doc.words, 0).toLocaleString();
   const indexing = engine.status.state === 'indexing' ? ' · indexing…' : '';
   $('kb-line').textContent = !docs.length
-    ? 'Add your knowledge base (resume, notes)'
+    ? 'Add your knowledge base (notes, documents)'
     : enabled
       ? `Knowledge base: ${count} · ${words} words${indexing}`
       : `Knowledge base: off (${count})`;

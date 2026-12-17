@@ -61,7 +61,7 @@ Other ways we looked at and did not pick:
   - `content/`: the reader and two adapters
   - `lib/`: settings, prompt, providers, stream parser
   - `panel/`: the side panel UI, with the Settings and Knowledge base screens
-  - `tools/demo.mjs`, `tools/demo/`: the practice meetings
+  - `tools/demo.mjs`, `tools/demo/`: the practice meeting
   - `icons/`, `tools/make-icons.mjs`
   - `test/`: unit tests, fixture pages and the end-to-end test
 - **Side panel UI:** the connection and caption status, the live transcript, answer cards, the

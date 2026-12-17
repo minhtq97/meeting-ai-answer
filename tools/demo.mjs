@@ -5,8 +5,6 @@
 //                                talk through live captions (updates, a
 //                                decision, action items). Try the meeting
 //                                record, Download .md and Summarize.
-//   npm run demo -- --interview  a Google Meet practice interview: a mock
-//                                interviewer asks common questions.
 //
 //   npm install                        once: gets Playwright
 //   npx playwright install chromium    once, if Playwright has no Chromium yet
@@ -24,12 +22,8 @@ const { chromium } = require('playwright');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PROFILE = path.join(ROOT, '.demo-profile');
-const INTERVIEW = process.argv.includes('--interview');
-const DEMO = INTERVIEW
-  ? { url: 'https://meet.google.com/mck-intv-iew', file: 'interview.html' }
-  : { url: 'https://teams.microsoft.com/practice/weekly-sync', file: 'teams-meeting.html' };
+const DEMO = { url: 'https://teams.microsoft.com/practice/weekly-sync', file: 'teams-meeting.html' };
 const PAGE = readFileSync(path.join(ROOT, 'tools/demo', DEMO.file), 'utf8');
-const INTERVIEW_CONTEXT = 'Programming interview (software engineering)';
 
 const context = await chromium.launchPersistentContext(PROFILE, {
   channel: 'chromium', // extensions need the full Chromium build
@@ -52,18 +46,11 @@ await context.route(`${DEMO.url}**`, (route) =>
 
 const worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
 // Fit the meeting context to the practice run, and keep everything else
-// (your key, models, knowledge base). The first interview run turns
-// auto-answer on; the team meeting leaves it as it is.
-await worker.evaluate(
-  async ({ interview, interviewContext }) => {
-    const { settings } = await chrome.storage.local.get('settings');
-    const next = { ...settings, recordTranscript: true };
-    next.context = interview ? interviewContext : 'General meeting';
-    if (!settings && interview) next.autoAnswer = true;
-    await chrome.storage.local.set({ settings: next });
-  },
-  { interview: INTERVIEW, interviewContext: INTERVIEW_CONTEXT },
-);
+// (your key, models, knowledge base).
+await worker.evaluate(async () => {
+  const { settings } = await chrome.storage.local.get('settings');
+  await chrome.storage.local.set({ settings: { ...settings, recordTranscript: true, context: 'General meeting' } });
+});
 
 const meeting = context.pages()[0] || (await context.newPage());
 await meeting.goto(DEMO.url);
@@ -81,16 +68,7 @@ await worker.evaluate(() =>
 );
 
 console.log(
-  INTERVIEW
-    ? `Practice interview is open.
-
-1. In the panel window: gear icon → paste your API key → Test key → back.
-2. Optional: book icon → add your resume and notes (knowledge base).
-3. In the meeting window: click "Next question". The answer appears in the
-   panel a few seconds after the interviewer finishes.
-
-Close the Chrome windows to stop.`
-    : `Practice Teams meeting is open: "Weekly team sync", 4 people, 20 lines.
+  `Practice Teams meeting is open: "Weekly team sync", 4 people, 20 lines.
 
 1. In the meeting window: click "Play all" (or "Next line" for one line).
    Captions are already on.
@@ -100,8 +78,7 @@ Close the Chrome windows to stop.`
    Then click "Summarize" (one cheap request with your key).
 5. Click "Leave" in the meeting: the panel says the record was saved.
 
-Meeting context is set to "General meeting". For the interview practice:
-npm run demo -- --interview
+Meeting context is set to "General meeting".
 
 Close the Chrome windows to stop.`,
 );
