@@ -802,7 +802,8 @@ async function main() {
     });
 
     await step('Summarize uses the cheap summary model and adds the summary to the file', async () => {
-      ai.nextOpenAI = '### Overview\nThe team planned the release.\n### Action items\n- [ ] Carol Diaz: plan testing';
+      ai.nextOpenAI =
+        '### Overview\nThe team planned the release.\n### Action items\n- [ ] Carol Diaz: plan testing\n### Diagram\n[topic] Release => [decision] Ship on Friday\n[decision] Ship on Friday => [action] Carol Diaz: plan testing\n[topic] Release => [question] Who tells support?';
       const calls = ai.openai.length;
       panel.once('dialog', (dialog) => {
         assert.match(dialog.message(), /gpt-5\.4-nano/);
@@ -820,8 +821,31 @@ async function main() {
       assert.ok(md.indexOf('## Summary') < md.indexOf('## Transcript'));
       assert.match(md, /- \[ \] Carol Diaz: plan testing/);
       assert.match(md, /_Summary by gpt-5\.4-nano/);
-      await waitFor(async () => /Summary added/.test(await panel.textContent('#record-status')), 'the summary status');
+      assert.match(md, /```mermaid\nflowchart LR/);
+      await waitFor(async () => /Summary and diagram added/.test(await panel.textContent('#record-status')), 'the summary status');
       await screenshot(panel, 'panel-record.png');
+    });
+
+    await step('the record downloads as one HTML file with the summary, a drawn diagram and the transcript', async () => {
+      await panel.click('#record-format label:last-of-type');
+      await waitFor(async () => (await panel.textContent('#record-download')) === 'Download .html', 'the HTML button');
+      const [download] = await Promise.all([panel.waitForEvent('download'), panel.click('#record-download')]);
+      assert.match(download.suggestedFilename(), / Weekly sync\.html$/);
+      const html = readFileSync(await download.path(), 'utf8');
+      const page = await context.newPage();
+      const errors = [];
+      page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
+      await page.setContent(html);
+      assert.equal(await page.textContent('h1'), 'Weekly sync');
+      assert.equal(await page.locator('.diagram svg .node').count(), 4);
+      assert.equal(await page.locator('.diagram svg .link').count(), 3);
+      assert.match(await page.textContent('body'), /When can we ship the new version\?/);
+      assert.deepEqual(errors, []);
+      await screenshot(page, 'report.png');
+      await page.setViewportSize({ width: 390, height: 800 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'fits a phone');
+      await page.close();
+      await panel.click('#record-format label:first-of-type');
     });
 
     await step('light web client (teams.live.com): asks which name is mine', async () => {

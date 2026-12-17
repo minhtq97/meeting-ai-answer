@@ -94,9 +94,14 @@
             <select id="record-pick" aria-label="Saved meeting record" hidden></select>
             <p class="empty" id="record-empty">No records yet. Join a meeting and turn on captions.</p>
             <p class="note" id="record-info"></p>
+            <fieldset class="segmented" id="record-format">
+              <legend>File type</legend>
+              <label title="For notes apps, GitHub or another AI tool"><input type="radio" name="record-format" value="md" /><span>Markdown</span></label>
+              <label title="Opens in any browser, also offline"><input type="radio" name="record-format" value="html" /><span>HTML</span></label>
+            </fieldset>
             <div class="row">
               <button type="button" class="btn small primary" id="record-download">Download .md</button>
-              <button type="button" class="btn small" id="record-summarize" title="Uses your API key and the summary model">Summarize</button>
+              <button type="button" class="btn small" id="record-summarize" title="Summary and diagram, with your API key and the summary model">Summarize + diagram</button>
               <button type="button" class="btn small ghost" id="record-stop" hidden>Stop</button>
               <button type="button" class="btn small ghost" id="record-delete">Delete</button>
             </div>

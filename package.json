@@ -5,7 +5,7 @@
   "description": "Chrome extension: answers questions from Google Meet or Microsoft Teams live captions with your own OpenAI or Gemini key.",
   "type": "module",
   "scripts": {
-    "test": "node --test test/unit/sse.test.mjs test/unit/prompt.test.mjs test/unit/providers.test.mjs test/unit/settings.test.mjs test/unit/tail.test.mjs test/unit/knowledge.test.mjs test/unit/transcript.test.mjs test/unit/speech.test.mjs test/unit/echo.test.mjs test/unit/evidence.test.mjs test/unit/speakers.test.mjs",
+    "test": "node --test test/unit/sse.test.mjs test/unit/prompt.test.mjs test/unit/providers.test.mjs test/unit/settings.test.mjs test/unit/tail.test.mjs test/unit/knowledge.test.mjs test/unit/transcript.test.mjs test/unit/speech.test.mjs test/unit/echo.test.mjs test/unit/evidence.test.mjs test/unit/speakers.test.mjs test/unit/report.test.mjs",
     "test:e2e": "node test/e2e/run.mjs",
     "icons": "node tools/make-icons.mjs",
     "demo": "node tools/demo.mjs"

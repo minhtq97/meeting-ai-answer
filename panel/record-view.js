@@ -1,11 +1,12 @@
 // The meeting record: saves every caption line of the meeting while the panel
-// is open, and lets the user download it as Markdown or summarize it with
-// their own API key and a cheap model.
+// is open, and lets the user download it as Markdown or HTML, or summarize it
+// (with a diagram) with their own API key and a cheap model.
 //
 // Storage (chrome.storage.local, this browser only):
 //   transcriptIndex      [{ key, title, client, startedAt, updatedAt, lines }] newest first
 //   transcript:<key>     the record with all its lines
 
+import { toHtml } from '../lib/report.js';
 import { PROVIDERS } from '../lib/settings.js';
 import {
   MAX_RECORDS,
@@ -135,6 +136,8 @@ export function createRecordView({ getSettings, onSettings, toast }) {
   function render() {
     const { recordTranscript } = getSettings();
     $('record-on').checked = recordTranscript;
+    for (const input of document.querySelectorAll('input[name="record-format"]')) input.checked = input.value === getSettings().recordFormat;
+    $('record-download').textContent = `Download .${getSettings().recordFormat}`;
     const metas = current ? [metaOf(current), ...index.filter((meta) => meta.key !== current.key)] : index;
     if (!metas.some((meta) => meta.key === selected)) selected = metas[0]?.key || '';
     const picker = $('record-pick');
@@ -162,21 +165,26 @@ export function createRecordView({ getSettings, onSettings, toast }) {
   }
 
   function download(record) {
-    const blob = new Blob([toMarkdown(record)], { type: 'text/markdown;charset=utf-8' });
+    const format = getSettings().recordFormat;
+    const blob =
+      format === 'html'
+        ? new Blob([toHtml(record)], { type: 'text/html;charset=utf-8' })
+        : new Blob([toMarkdown(record)], { type: 'text/markdown;charset=utf-8' });
+    const name = fileName(record, format);
     const url = URL.createObjectURL(blob);
-    const link = Object.assign(document.createElement('a'), { href: url, download: fileName(record) });
+    const link = Object.assign(document.createElement('a'), { href: url, download: name });
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return name;
   }
 
   async function onDownload() {
     const record = await getRecord(selected);
     if (!record) return setStatus('This record is gone.', 'bad');
     if (record === current) await flush();
-    download(record);
-    setStatus(`Downloaded ${fileName(record)}.`, 'ok');
+    setStatus(`Downloaded ${download(record)}.`, 'ok');
   }
 
   async function onSummarize() {
@@ -206,12 +214,13 @@ export function createRecordView({ getSettings, onSettings, toast }) {
         signal: busy.signal,
         onProgress: (done, total) => setStatus(`Summarizing… ${done} of ${total} request${total === 1 ? '' : 's'} done.`),
       });
-      record.summary = { text: result.text, provider, model, usage: result.usage, at: Date.now() };
+      record.summary = { text: result.text, diagram: result.diagram, provider, model, usage: result.usage, at: Date.now() };
       await saveRecord(record);
       download(record);
       const { input, output, cached } = result.usage;
       const tokens = input || output ? ` ${number(input)}${cached ? ` (${number(cached)} cached)` : ''} in / ${number(output)} out tokens.` : '';
-      setStatus(`Summary added and downloaded.${tokens}`, 'ok');
+      const what = result.diagram ? 'Summary and diagram added and downloaded.' : 'Summary added and downloaded. The AI gave no diagram.';
+      setStatus(`${what}${tokens}`, 'ok');
     } catch (err) {
       setStatus(busy.signal.aborted ? 'Summary stopped.' : err.message, 'bad');
     } finally {
@@ -253,6 +262,10 @@ export function createRecordView({ getSettings, onSettings, toast }) {
   $('record-pick').addEventListener('change', (event) => {
     selected = event.target.value;
     setStatus('');
+    render();
+  });
+  $('record-format').addEventListener('change', async (event) => {
+    await onSettings({ recordFormat: event.target.value });
     render();
   });
   $('record-download').addEventListener('click', onDownload);

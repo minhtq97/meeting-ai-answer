@@ -95,10 +95,11 @@ When you leave the call, the panel shows **"Meeting record saved: N lines"**.
 
 ---
 
-## 5. Download the transcript as a `.md` file
+## 5. Download the transcript as a `.md` or `.html` file
 
 1. Under **Meeting record**, pick a meeting in the list. The one recording now has a **●**.
-2. Click **Download .md**.
+2. Pick the **File type**: **Markdown**, or **HTML** to open it in any browser.
+3. Click **Download .md** or **Download .html**.
 
 The file goes to your Downloads folder, named like `2026-10-20 1002 Weekly sync.md`:
 
@@ -130,10 +131,10 @@ You can download a record at any time, also during the meeting. Give the file to
 ## 6. Summarize with your own key (at a low cost)
 
 1. Pick the meeting under **Meeting record**.
-2. Click **Summarize**.
+2. Click **Summarize + diagram**.
 3. A box shows the model, the estimated input tokens, and the number of requests. Click **OK**
    to go on, or **Cancel**.
-4. Wait for **"Summary added and downloaded"**. Click **Stop** to cancel while it runs.
+4. Wait for **"Summary and diagram added and downloaded"**. Click **Stop** to cancel while it runs.
 
 The new `.md` file has a **Summary** section above the transcript:
 
@@ -158,7 +159,10 @@ The team planned the release for Friday.
 _Summary by gpt-5.4-nano · 9,840 in / 410 out tokens._
 ```
 
-The summary is saved with the record, so a later **Download .md** includes it too.
+It also has a **Diagram** of how topics led to decisions, action items and open questions. The
+`.md` file holds it as Mermaid (GitHub, Notion and Obsidian draw it), the `.html` file as a picture.
+
+The summary is saved with the record, so a later download includes it too.
 
 ### How the cost is kept low
 

@@ -272,7 +272,9 @@ Under **Meeting record** in the panel:
 - **Record the whole meeting** is on by default. Turn it off to save nothing.
 - **Pick a record:** the meeting that is recording now has a ● in front. The last 50 meetings
   are kept. Joining the same Google Meet again within 2 hours continues its record.
-- **Download .md** saves a Markdown file like `2026-10-20 1002 Weekly sync.md`:
+- **File type:** **Markdown** (for notes apps, GitHub or another AI tool) or **HTML** (one file that
+  opens in any browser, also offline, and can be printed).
+- **Download .md** or **Download .html** saves the record, for example a Markdown file like `2026-10-20 1002 Weekly sync.md`:
 
   ```markdown
   # Weekly sync
@@ -292,10 +294,12 @@ Under **Meeting record** in the panel:
   I think Friday.
   ```
 
-  Give this file to any AI tool to summarize it later, or use **Summarize**.
-- **Summarize** sends the record to your AI provider with **your own API key** (from Settings),
-  adds a summary (overview, key points, decisions, action items, open questions) at the top of
-  the file, and downloads it again. It first shows how many tokens it will send, and asks.
+  Give this file to any AI tool to summarize it later, or use **Summarize + diagram**.
+- **Summarize + diagram** sends the record to your AI provider with **your own API key** (from Settings),
+  adds a summary (overview, key points, decisions, action items, open questions) and a
+  **diagram** of how topics led to decisions, tasks and open questions at the top of the file, and downloads it again. It first shows how many tokens it will send, and asks.
+- **The diagram** is Mermaid in the `.md` file (GitHub, Notion and Obsidian draw it) and a picture
+  in the `.html` file. If the AI gives no usable diagram, the status says so.
 - **Delete** removes a record from this browser.
 
 **Summaries cost little:**
