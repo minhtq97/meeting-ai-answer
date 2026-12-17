@@ -1,0 +1,13 @@
+node_modules/
+.DS_Store
+*.log
+# Chrome profile of the practice run (holds your API key)
+.demo-profile/
+# Release zips
+dist/
+# Secrets and local settings: never commit
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json

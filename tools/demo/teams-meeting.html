@@ -1,0 +1,250 @@
+<!doctype html>
+<!--
+  A practice meeting that looks like Microsoft Teams to the extension: the same
+  captions markup as the real page (see test/fixtures/teams.html). A weekly
+  team sync with four people "speaks" through live captions, word by word.
+  Served at https://teams.microsoft.com/practice/weekly-sync by tools/demo.mjs.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Weekly team sync | Microsoft Teams</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: #1f1f1f; color: #f5f5f5; font: 14px/1.5 'Segoe UI', system-ui, sans-serif; }
+      button { font: inherit; cursor: pointer; }
+      .top { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #292929; border-bottom: 1px solid #3d3d3d; }
+      .top .title { font-weight: 600; margin-right: auto; }
+      .top .clock { color: #adadad; font-variant-numeric: tabular-nums; }
+      .avatar-btn { width: 30px; height: 30px; border-radius: 50%; border: 0; background: #7f85f5; color: #fff; font-weight: 600; }
+      .script { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 14px; background: #242424; border-bottom: 1px solid #3d3d3d; }
+      .script strong { margin-right: 4px; color: #c7c9ff; }
+      .script select, .script input { padding: 6px 8px; border-radius: 4px; border: 1px solid #5c5c5c; background: #1f1f1f; color: inherit; font: inherit; }
+      .script input { flex: 1; min-width: 200px; }
+      .btn { padding: 6px 14px; border-radius: 4px; border: 0; background: #5b5fc7; color: #fff; font-weight: 600; }
+      .btn.secondary { background: #3d3d3d; color: #f5f5f5; }
+      .btn:disabled { opacity: 0.5; cursor: default; }
+      .progress { color: #adadad; font-size: 13px; }
+      #stage { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; min-height: 0; }
+      .tile { border-radius: 6px; background: #2e2e2e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; outline: 2px solid transparent; transition: outline-color 0.15s; }
+      .tile.speaking { outline-color: #7f85f5; }
+      .tile .face { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 600; color: #fff; }
+      .left { flex: 1; display: grid; place-items: center; color: #adadad; text-align: center; }
+      [data-tid='closed-caption-renderer-wrapper'] { padding: 6px 14px; background: #141414; }
+      [data-tid='closed-caption-v2-window-wrapper'] { max-height: 26vh; overflow-y: auto; }
+      [data-tid='closed-caption-default-text'] { color: #adadad; }
+      [role='log'] { margin: 6px 0; }
+      .fui-ChatMessageCompact { display: flex; gap: 8px; }
+      .fui-Avatar__image { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #5c5c5c; overflow: hidden; color: transparent; }
+      [data-tid='author'] { display: block; color: #adadad; font-size: 12px; }
+      [data-tid='closed-caption-text'] { font-size: 16px; }
+      .controls { display: flex; justify-content: center; gap: 10px; padding: 10px; background: #292929; border-top: 1px solid #3d3d3d; }
+      .controls .on { background: #5b5fc7; }
+      #hangup-button { background: #c4314b; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <span class="title">Weekly team sync</span>
+      <span class="clock" id="clock">00:00</span>
+      <button type="button" class="avatar-btn" data-tid="me-control-avatar" aria-label="Profile picture of You.">Y</button>
+    </div>
+    <div class="script">
+      <strong>Practice meeting</strong>
+      <button type="button" class="btn" id="next">Next line</button>
+      <button type="button" class="btn secondary" id="play">Play all</button>
+      <span class="progress" id="progress"></span>
+      <select id="who" aria-label="Speaker"></select>
+      <input id="custom" placeholder="Or make someone say anything, then press Enter" />
+    </div>
+    <main id="stage"></main>
+    <div class="controls" id="calling-controls">
+      <button type="button" class="btn secondary on" id="captions-btn">Live captions: on</button>
+      <button type="button" class="btn" id="hangup-button" data-tid="hangup-main-btn" aria-label="Leave">Leave</button>
+    </div>
+
+    <script>
+      const PEOPLE = [
+        { name: 'Linh Pham', color: '#c4314b' },
+        { name: 'David Kim', color: '#0f6cbd' },
+        { name: 'Sara Ito', color: '#13a10e' },
+        { name: 'You', color: '#7f85f5' },
+      ];
+      // A normal weekly sync: updates, a decision, action items with owners
+      // and dates, an open question. Good material for a summary.
+      const SCRIPT = [
+        ['Linh Pham', 'Good morning everyone, thanks for joining the weekly sync.'],
+        ['Linh Pham', "Let's start with updates. David, how is the mobile release going?"],
+        ['David Kim', 'The build is ready, but we still have two crash bugs on older Android phones.'],
+        ['David Kim', 'I think we can fix them by Wednesday.'],
+        ['Linh Pham', 'Okay. Can we still ship on Friday?'],
+        ['David Kim', 'Yes, if QA can test on Thursday.'],
+        ['Sara Ito', 'QA can start Thursday morning. I will book the test devices today.'],
+        ['Linh Pham', 'Great. Sara, what about the new onboarding design?'],
+        ['Sara Ito', 'The design is done. We tested it with five users, and four finished without help.'],
+        ['Sara Ito', 'One problem is the sign up form. People think it is too long.'],
+        ['Linh Pham', 'Should we cut the form to three fields?'],
+        ['You', 'I agree. We can ask for the phone number later, on the profile page.'],
+        ['Linh Pham', "Good, let's decide that. Sign up keeps only name, email and password."],
+        ['Linh Pham', 'Next topic, the budget for the team event. Do we have a number yet?'],
+        ['Sara Ito', 'Not yet. I am waiting for the quote from the venue.'],
+        ['Linh Pham', 'Okay, please send it to me by next Tuesday.'],
+        ['David Kim', 'One more thing. Who will update the release notes?'],
+        ['You', 'I can do that before Friday.'],
+        ['Linh Pham', 'Perfect. So, fix the crashes by Wednesday, QA on Thursday, and release on Friday.'],
+        ['Linh Pham', 'Thanks everyone, see you next week.'],
+      ];
+      const WORD_MS = 260; // about 4 words a second, like normal speech
+      const PAUSE_MS = 1400; // between lines in "Play all"
+
+      const $ = (id) => document.getElementById(id);
+      const stage = $('stage');
+      let next = 0;
+      let speaking = false;
+      let playing = false;
+      let captionsOn = true;
+      let wrapper = null;
+      let list = null;
+      let left = false;
+      const started = Date.now();
+
+      // ---------- Participants ----------
+      const tiles = new Map();
+      for (const person of PEOPLE) {
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        tile.innerHTML = '<div class="face"></div><div class="name"></div>';
+        tile.querySelector('.face').style.background = person.color;
+        tile.querySelector('.face').textContent = person.name.split(' ').map((w) => w[0]).join('').slice(0, 2);
+        tile.querySelector('.name').textContent = person.name;
+        stage.append(tile);
+        tiles.set(person.name, tile);
+        $('who').append(Object.assign(document.createElement('option'), { value: person.name, textContent: person.name }));
+      }
+
+      const clock = setInterval(() => {
+        const s = Math.floor((Date.now() - started) / 1000);
+        $('clock').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      }, 1000);
+
+      // ---------- Captions, in the Teams markup ----------
+      // Captions on: Teams shows a placeholder until someone speaks, then the list.
+      function setCaptions(on) {
+        captionsOn = on;
+        wrapper?.remove();
+        wrapper = null;
+        list = null;
+        $('captions-btn').textContent = `Live captions: ${on ? 'on' : 'off'}`;
+        $('captions-btn').classList.toggle('on', on);
+        if (!on) return;
+        wrapper = document.createElement('div');
+        wrapper.dataset.tid = 'closed-caption-renderer-wrapper';
+        wrapper.innerHTML =
+          '<div data-tid="closed-caption-v2-window-wrapper"><div data-tid="closed-caption-default-text-wrapper"><span data-tid="closed-caption-default-text">Captions will be shown in English (US)</span></div></div>';
+        $('calling-controls').before(wrapper);
+      }
+
+      function ensureList() {
+        if (list) return list;
+        const windowWrapper = wrapper.querySelector('[data-tid="closed-caption-v2-window-wrapper"]');
+        windowWrapper.innerHTML = '<div data-tid="closed-caption-v2-virtual-list-content"><div class="fui-Flex"></div></div>';
+        list = windowWrapper.querySelector('.fui-Flex');
+        return list;
+      }
+
+      function row(speaker) {
+        const el = document.createElement('div');
+        el.className = 'fui-Flex';
+        el.setAttribute('role', 'log');
+        el.innerHTML =
+          '<div class="fui-ChatMessageCompact"><div class="fui-ChatMessageCompact__avatar" data-tid="closed-captions-v2-items-renderer"><img class="fui-Avatar__image" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div><div class="fui-ChatMessageCompact__body"><span class="fui-ChatMessageCompact__author" data-tid="author"></span><div class="fui-Flex"><span data-tid="closed-caption-text"></span></div></div></div>';
+        el.querySelector('[data-tid="author"]').textContent = speaker;
+        el.querySelector('img').alt = speaker;
+        ensureList().append(el);
+        return el.querySelector('[data-tid="closed-caption-text"]');
+      }
+
+      // Adds the words one by one, the way live captions grow. Resolves when done.
+      function say(speaker, sentence) {
+        if (speaking || !sentence.trim()) return Promise.resolve();
+        speaking = true;
+        updateButtons();
+        const tile = tiles.get(speaker);
+        tile?.classList.add('speaking');
+        const words = sentence.trim().split(/\s+/);
+        const text = captionsOn ? row(speaker) : null;
+        return new Promise((resolve) => {
+          words.forEach((_, i) => {
+            setTimeout(() => {
+              if (text) {
+                text.textContent = words.slice(0, i + 1).join(' ');
+                const box = text.closest('[data-tid="closed-caption-v2-window-wrapper"]');
+                if (box) box.scrollTop = 1e9;
+              }
+              if (i === words.length - 1) {
+                speaking = false;
+                tile?.classList.remove('speaking');
+                updateButtons();
+                resolve();
+              }
+            }, WORD_MS * i);
+          });
+        });
+      }
+
+      // ---------- Script controls ----------
+      function updateButtons() {
+        if (left) return;
+        const done = next >= SCRIPT.length;
+        $('next').disabled = speaking || playing || done;
+        $('play').textContent = playing ? 'Pause' : 'Play all';
+        $('play').disabled = done && !playing;
+        $('progress').textContent = done ? 'End of the meeting script' : `Line ${next + 1} of ${SCRIPT.length}`;
+      }
+
+      async function sayNext() {
+        if (next >= SCRIPT.length) return;
+        const [speaker, line] = SCRIPT[next];
+        next += 1;
+        updateButtons();
+        await say(speaker, line);
+      }
+
+      async function playAll() {
+        playing = true;
+        updateButtons();
+        while (playing && next < SCRIPT.length) {
+          await sayNext();
+          if (playing && next < SCRIPT.length) await new Promise((r) => setTimeout(r, PAUSE_MS));
+        }
+        playing = false;
+        updateButtons();
+      }
+
+      $('next').addEventListener('click', () => !speaking && sayNext());
+      $('play').addEventListener('click', () => {
+        if (playing) playing = false;
+        else if (!speaking) playAll();
+        updateButtons();
+      });
+      $('custom').addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.isComposing || speaking) return;
+        say($('who').value, $('custom').value);
+        $('custom').value = '';
+      });
+      $('captions-btn').addEventListener('click', () => setCaptions(!captionsOn));
+
+      // Leaving ends the call: the extension saves the meeting record.
+      $('hangup-button').addEventListener('click', () => {
+        playing = false;
+        left = true;
+        clearInterval(clock);
+        document.body.innerHTML =
+          '<div class="left"><div><h2>You left the meeting</h2><p>The extension panel now says how many lines it saved.<br>Use <b>Download .md</b> or <b>Summarize</b> under Meeting record.</p><p><button class="btn" onclick="location.reload()">Rejoin</button></p></div></div>';
+      });
+
+      setCaptions(true);
+      updateButtons();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meeting AI Answer</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <div id="view-main" class="view">
+      <header class="topbar">
+        <span class="dot" id="status-dot" data-tone="wait" aria-hidden="true"></span>
+        <div class="status" role="status" aria-live="polite">
+          <strong id="status-title">Connecting…</strong>
+          <span id="status-sub"></span>
+        </div>
+        <button type="button" class="icon-btn" data-action="open-knowledge" aria-label="Knowledge base" title="Knowledge base">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" /></svg>
+        </button>
+        <button type="button" class="icon-btn" data-action="open-settings" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+            />
+          </svg>
+        </button>
+      </header>
+
+      <div class="scroll">
+        <div class="hint warn" id="hidden-hint" hidden>
+          <span>The meeting tab is in the background. Teams pauses captions there, so no new lines come in.</span>
+          <button type="button" class="btn small primary" id="show-meeting">Show the meeting tab</button>
+        </div>
+        <p class="hint" id="captions-hint" hidden></p>
+        <div class="hint" id="whoami" hidden>
+          <span>Which name is you? Your own lines are then never auto-answered.</span>
+          <div class="chips" id="whoami-names"></div>
+        </div>
+
+        <section class="controls">
+          <button type="button" class="btn primary wide" id="answer-latest">Answer latest question</button>
+          <p class="model-line" id="model-line"></p>
+          <p class="model-line">
+            <button type="button" class="link" data-action="open-knowledge" id="kb-line">Knowledge base</button>
+          </p>
+          <p class="setup" id="setup-hint" hidden>
+            Add your API key in
+            <button type="button" class="link" data-action="open-settings">Settings</button>
+            to start.
+          </p>
+          <div class="voice" id="voice-box">
+            <button type="button" class="btn wide" id="voice-toggle" aria-pressed="false">
+              <span class="voice-dot" aria-hidden="true"></span>
+              <span id="voice-label">Listen to audio (German + English)</span>
+            </button>
+            <label class="toggle sub">
+              <input type="checkbox" id="voice-mic" />
+              <span>Also write down my microphone <small>(use headphones)</small></span>
+            </label>
+            <p class="note" id="voice-status" hidden></p>
+          </div>
+          <fieldset class="segmented" id="answer-language">
+            <legend>Answer in</legend>
+            <label title="The same language as the question"><input type="radio" name="answer-language" value="auto" /><span>Auto</span></label>
+            <label><input type="radio" name="answer-language" value="en" /><span>English</span></label>
+            <label><input type="radio" name="answer-language" value="vi" lang="vi" /><span lang="vi">Tiếng Việt</span></label>
+          </fieldset>
+          <label class="toggle">
+            <input type="checkbox" id="auto-answer" />
+            <span>Auto-answer new questions</span>
+          </label>
+          <label class="toggle sub">
+            <input type="checkbox" id="questions-only" />
+            <span>Only lines that look like questions <small>(fewer AI calls)</small></span>
+          </label>
+          <p class="note" id="auto-note" hidden></p>
+        </section>
+
+        <details class="section" id="transcript-section" open>
+          <summary>Live transcript <span class="count" id="transcript-count"></span></summary>
+          <ol class="lines" id="transcript"></ol>
+          <p class="empty" id="transcript-empty">No captions yet.</p>
+        </details>
+
+        <details class="section" id="record-section" open>
+          <summary>Meeting record <span class="count" id="record-count"></span></summary>
+          <div class="record">
+            <label class="toggle">
+              <input type="checkbox" id="record-on" />
+              <span>Record the whole meeting <small>(every line, saved in this browser)</small></span>
+            </label>
+            <select id="record-pick" aria-label="Saved meeting record" hidden></select>
+            <p class="empty" id="record-empty">No records yet. Join a meeting and turn on captions.</p>
+            <p class="note" id="record-info"></p>
+            <div class="row">
+              <button type="button" class="btn small primary" id="record-download">Download .md</button>
+              <button type="button" class="btn small" id="record-summarize" title="Uses your API key and the summary model">Summarize</button>
+              <button type="button" class="btn small ghost" id="record-stop" hidden>Stop</button>
+              <button type="button" class="btn small ghost" id="record-delete">Delete</button>
+            </div>
+            <p class="settings-status" id="record-status" role="status" aria-live="polite" hidden></p>
+          </div>
+        </details>
+
+        <section class="section">
+          <div class="section-head">
+            <h2>Answers</h2>
+            <button type="button" class="link" id="clear-answers" hidden>Clear</button>
+          </div>
+          <div class="cards" id="answers"></div>
+          <p class="empty" id="answers-empty">Answers appear here. Click “Answer” on a line, or ask below.</p>
+        </section>
+      </div>
+
+      <form class="ask" id="ask-form" novalidate>
+        <div class="ask-row">
+          <textarea id="ask-input" rows="2" placeholder="Ask anything about this meeting…" aria-label="Your question"></textarea>
+          <button type="submit" class="btn primary">Ask</button>
+        </div>
+        <p class="field-error" id="ask-error" hidden></p>
+      </form>
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    </div>
+
+    <div id="view-knowledge" class="view" hidden>
+      <header class="topbar">
+        <button type="button" class="icon-btn" id="close-knowledge" aria-label="Back" title="Back">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
+        <div class="status"><strong>Knowledge base</strong></div>
+      </header>
+      <div class="scroll settings">
+        <p class="field-help-text">
+          Add your resume, project notes and prepared answers. The AI uses them first, keeps your real facts, and marks
+          answers that are not in your notes.
+        </p>
+        <label class="toggle">
+          <input type="checkbox" id="kb-enabled" />
+          <span>Use my knowledge base in answers</span>
+        </label>
+        <div class="field">
+          <label class="field-label" for="kb-files">Add files</label>
+          <input type="file" id="kb-files" multiple />
+          <span class="field-help-text">.txt, .md, .docx, .pdf, .csv, .json or .html. A PDF is read once by your AI provider.</span>
+        </div>
+        <div class="field">
+          <label class="field-label" for="kb-paste-title">Or paste text</label>
+          <input id="kb-paste-title" autocomplete="off" placeholder="Title, for example: My prepared answers" />
+          <textarea id="kb-paste-text" rows="6" placeholder="Paste notes, a job description, answers you prepared…"></textarea>
+          <div class="row">
+            <button type="button" class="btn" id="kb-paste-add">Add text</button>
+          </div>
+        </div>
+        <label class="field">
+          <span class="field-label">Sent with each answer (big knowledge base)</span>
+          <select id="kb-budget">
+            <option value="small">Small: the best ~500 words (fastest, fewest tokens)</option>
+            <option value="medium">Medium: the best ~1,000 words</option>
+            <option value="large">Large: the best ~2,500 words (most detail)</option>
+          </select>
+          <span class="field-help-text" id="kb-index-status"></span>
+        </label>
+        <p class="settings-status" id="kb-status" role="status" aria-live="polite"></p>
+        <div class="section-head">
+          <h2>Documents <span class="count" id="kb-count"></span></h2>
+        </div>
+        <ul class="kb-list" id="kb-list"></ul>
+        <p class="empty" id="kb-empty">No documents yet.</p>
+        <p class="note">
+          Up to about 700 words are sent whole with each answer. A bigger knowledge base (even millions of words) is
+          searched on this computer, and only the best-matching parts are sent. Repeated paragraphs are removed when you
+          add a file. Everything stays in this browser and goes only to your AI provider.
+        </p>
+      </div>
+    </div>
+
+    <div id="view-settings" class="view" hidden>
+      <header class="topbar">
+        <button type="button" class="icon-btn" id="close-settings" aria-label="Back" title="Back">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
+        <div class="status"><strong>Settings</strong></div>
+      </header>
+      <form class="scroll settings" id="settings-form" novalidate>
+        <label class="field">
+          <span class="field-label">AI provider</span>
+          <select id="provider">
+            <option value="openai">OpenAI</option>
+            <option value="gemini">Google Gemini</option>
+          </select>
+        </label>
+        <div class="field">
+          <label class="field-label" for="api-key">API key</label>
+          <div class="row">
+            <input id="api-key" type="password" autocomplete="off" spellcheck="false" />
+            <button type="button" class="btn small" id="toggle-key">Show</button>
+          </div>
+          <a class="field-help" id="key-link" target="_blank" rel="noreferrer"></a>
+        </div>
+        <div class="field">
+          <label class="field-label" for="model">Model</label>
+          <div class="row">
+            <input id="model" list="model-options" autocomplete="off" spellcheck="false" />
+            <button type="button" class="btn small" id="load-models">Load list</button>
+          </div>
+          <datalist id="model-options"></datalist>
+        </div>
+        <div class="field">
+          <label class="field-label" for="summary-model">Summary model</label>
+          <input id="summary-model" list="model-options" autocomplete="off" spellcheck="false" />
+          <span class="field-help-text">
+            Used for meeting summaries with the API key above. A small model (nano, lite) keeps the cost low.
+          </span>
+        </div>
+        <div class="field">
+          <label class="field-label" for="speech-model">Speech model (voice mode)</label>
+          <input id="speech-model" list="speech-model-options" autocomplete="off" spellcheck="false" />
+          <datalist id="speech-model-options"></datalist>
+          <span class="field-help-text">
+            Turns meeting audio into text with the API key above. OpenAI: gpt-4o-transcribe is the most exact for
+            mixed languages (about $0.006 per minute); gpt-4o-mini-transcribe costs half.
+          </span>
+        </div>
+        <label class="field">
+          <span class="field-label">Spoken languages (voice mode)</span>
+          <input id="speech-languages" autocomplete="off" placeholder="German, English" />
+          <span class="field-help-text">The languages people mix in the meeting. Each word is kept in the language it was said in.</span>
+        </label>
+        <label class="field">
+          <span class="field-label">Names and terms (voice mode)</span>
+          <textarea id="speech-terms" rows="2" placeholder="For example: Jürgen, Siobhan, Kubernetes, Q3-Roadmap, SAP S/4HANA"></textarea>
+          <span class="field-help-text">People's names and product words, separated by commas. The speech model spells them like this.</span>
+        </label>
+        <div class="field">
+          <label class="field-label" for="meeting-context">Meeting context</label>
+          <input id="meeting-context" list="context-options" autocomplete="off" />
+          <datalist id="context-options"></datalist>
+          <span class="field-help-text">Helps the AI fix words the captions mis-hear, and treat a topic name as a question.</span>
+        </div>
+        <label class="field">
+          <span class="field-label">Answer length</span>
+          <select id="answer-length">
+            <option value="detailed">Detailed: 1–2 sentences, 5–8 full bullets, an example</option>
+            <option value="short">Short: 1 sentence, 3–5 short bullets</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">Your instructions</span>
+          <textarea
+            id="instructions"
+            rows="4"
+            placeholder="For example: I am a backend developer. Keep it under three sentences."
+          ></textarea>
+        </label>
+        <label class="field">
+          <span class="field-label">Your name in meetings</span>
+          <input id="my-name" autocomplete="off" spellcheck="false" placeholder="As shown in Teams captions" />
+          <span class="field-help-text">Lines you say are never auto-answered. Google Meet already marks them as “You”.</span>
+        </label>
+        <label class="field">
+          <span class="field-label">Caption lines sent as context</span>
+          <input id="context-size" type="number" min="1" max="200" />
+        </label>
+        <div class="row">
+          <button type="submit" class="btn primary">Save</button>
+          <button type="button" class="btn" id="test-key">Test key</button>
+        </div>
+        <p class="settings-status" id="settings-status" role="status" aria-live="polite"></p>
+        <p class="note">
+          Your key is stored only in this browser (Chrome's local extension storage) and is sent only to the
+          provider you pick. Each answer sends the recent captions to that provider.
+        </p>
+      </form>
+    </div>
+
+    <template id="line-template">
+      <li class="line">
+        <div class="line-head">
+          <span class="line-who"></span>
+          <span class="lang" hidden></span>
+          <span class="badge" hidden>speaking…</span>
+          <span class="line-time"></span>
+        </div>
+        <p class="line-text"></p>
+        <div class="line-actions">
+          <button type="button" class="btn small" data-action="answer">Answer</button>
+        </div>
+      </li>
+    </template>
+
+    <template id="kb-item-template">
+      <li class="kb-item">
+        <div class="kb-item-main">
+          <strong class="kb-name"></strong>
+          <span class="kb-meta"></span>
+        </div>
+        <button type="button" class="btn small ghost" data-kb-action="remove">Remove</button>
+      </li>
+    </template>
+
+    <template id="card-template">
+      <article class="card">
+        <header class="card-head">
+          <span class="card-label"></span>
+          <button type="button" class="icon-btn small card-toggle" data-action="toggle" aria-expanded="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+          <button type="button" class="icon-btn small" data-action="dismiss" aria-label="Dismiss" title="Dismiss">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </header>
+        <p class="card-question" data-action="show" role="button" tabindex="0" title="Show this answer"></p>
+        <div class="card-answer"></div>
+        <details class="card-evidence" open hidden>
+          <summary>Evidence from your notes</summary>
+          <ol class="card-evidence-list"></ol>
+        </details>
+        <details class="card-notes" open hidden>
+          <summary>From your notes</summary>
+          <div class="card-notes-list"></div>
+        </details>
+        <p class="card-error" hidden></p>
+        <footer class="card-actions">
+          <button type="button" class="btn small primary" data-action="copy">Copy</button>
+          <button type="button" class="btn small ghost" data-action="retry">Retry</button>
+          <button type="button" class="btn small ghost" data-action="stop">Stop</button>
+          <button type="button" class="btn small ghost" data-action="open-settings">Settings</button>
+        </footer>
+        <p class="card-meta"></p>
+      </article>
+    </template>
+  </body>
+</html>

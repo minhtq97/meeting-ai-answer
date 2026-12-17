@@ -1,0 +1,104 @@
+<!doctype html>
+<!--
+  A small copy of the Teams web meeting markup around live captions, based on
+  the data-tid structure used by Live-Captions-Saver, Vexa, OpenClaw and
+  PawelWywiol/teams-captions-ext (Sep 2026). Served at
+  https://teams.microsoft.com/v2/ by the e2e test.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Weekly sync | Microsoft Teams</title>
+    <style>
+      body { font: 14px sans-serif; margin: 0; }
+      [role='log'] { margin: 6px 0; }
+      [data-tid='author'] { font-weight: bold; margin-right: 6px; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header><button data-tid="me-control-avatar" aria-label="Profile picture of Sam Rowan."></button></header>
+      <main id="stage"></main>
+      <div id="calling-controls">
+        <button id="callingButtons-showMoreBtn" aria-label="More">…</button>
+        <button id="hangup-button" data-tid="hangup-main-btn" aria-label="Leave">Leave</button>
+      </div>
+    </div>
+
+    <script>
+      // The light web client on teams.live.com (guest join) has no profile button.
+      if (location.hostname === 'teams.live.com') document.querySelector('[data-tid="me-control-avatar"]').remove();
+      const stage = document.getElementById('stage');
+      const rows = new Map(); // id -> row element
+      let nextId = 1;
+      let wrapper = null;
+      let list = null;
+
+      // Captions on: Teams shows a placeholder until someone speaks, then the list.
+      function setCaptions(on) {
+        wrapper?.remove();
+        wrapper = null;
+        list = null;
+        if (!on) return;
+        wrapper = document.createElement('div');
+        wrapper.dataset.tid = 'closed-caption-renderer-wrapper';
+        wrapper.innerHTML = '<div data-tid="closed-caption-v2-window-wrapper"><div data-tid="closed-caption-default-text-wrapper"><span data-tid="closed-caption-default-text">Captions will be shown in English (US)</span></div></div>';
+        stage.append(wrapper);
+      }
+
+      function ensureList() {
+        if (list) return list;
+        const windowWrapper = wrapper.querySelector('[data-tid="closed-caption-v2-window-wrapper"]');
+        windowWrapper.innerHTML = '<div data-tid="closed-caption-v2-virtual-list-content"><div class="fui-Flex"></div></div>';
+        list = windowWrapper.querySelector('.fui-Flex');
+        return list;
+      }
+
+      function fill(row, speaker, text) {
+        row.querySelector('[data-tid="author"]').textContent = speaker;
+        row.querySelector('img').alt = speaker;
+        row.querySelector('[data-tid="closed-caption-text"]').textContent = text;
+      }
+
+      window.fixture = {
+        captions: setCaptions,
+        say(speaker, text) {
+          const id = nextId++;
+          const row = document.createElement('div');
+          row.className = 'fui-Flex';
+          row.setAttribute('role', 'log');
+          row.innerHTML = '<div class="fui-ChatMessageCompact"><div class="fui-ChatMessageCompact__avatar" data-tid="closed-captions-v2-items-renderer"><img class="fui-Avatar__image" alt="" src="data:,"></div><div class="fui-ChatMessageCompact__body"><span class="fui-ChatMessageCompact__author" data-tid="author"></span><div class="fui-Flex"><span data-tid="closed-caption-text"></span></div></div></div>';
+          fill(row, speaker, text);
+          ensureList().append(row);
+          rows.set(id, row);
+          return id;
+        },
+        setText(id, text) {
+          rows.get(id).querySelector('[data-tid="closed-caption-text"]').textContent = text;
+        },
+        speak(speaker, sentence, stepMs = 120) {
+          const words = sentence.split(' ');
+          const id = window.fixture.say(speaker, words[0]);
+          words.slice(1).forEach((_, i) => {
+            setTimeout(() => window.fixture.setText(id, words.slice(0, i + 2).join(' ')), stepMs * (i + 1));
+          });
+          return id;
+        },
+        // The virtual list reuses an old row's element for a new caption.
+        reuse(id, speaker, text) {
+          const row = rows.get(id);
+          fill(row, speaker, text);
+          row.remove();
+          ensureList().append(row);
+        },
+        // The virtual list drops rows that scrolled away.
+        drop(id) {
+          rows.get(id).remove();
+        },
+        leave() {
+          document.getElementById('hangup-button').remove();
+        },
+      };
+    </script>
+  </body>
+</html>

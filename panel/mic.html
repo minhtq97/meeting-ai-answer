@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Allow microphone · Meeting AI Answer</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script type="module" src="mic.js"></script>
+  </head>
+  <body>
+    <div class="settings" style="max-width: 460px; margin: 40px auto">
+      <h2>Allow the microphone</h2>
+      <p class="field-help-text">
+        Voice mode can also write down what <strong>you</strong> say. Chrome asks for the microphone only on a normal
+        page, so it asks here. Your audio goes only to the AI provider you picked in Settings.
+      </p>
+      <p class="settings-status" id="mic-status" role="status" aria-live="polite">Waiting for Chrome's prompt…</p>
+      <div class="row"><button type="button" class="btn primary" id="mic-ask">Allow microphone</button></div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "Meeting AI Answer",
+  "version": "2.3.0",
+  "description": "Reads the live captions of a Google Meet or Microsoft Teams meeting and answers questions with your own OpenAI or Gemini key.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Meeting AI Answer",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "panel/panel.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "activeTab",
+    "tabCapture",
+    "scripting",
+    "contextMenus",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://meet.google.com/*",
+    "https://teams.microsoft.com/*",
+    "https://teams.cloud.microsoft/*",
+    "https://teams.live.com/*",
+    "https://teams.microsoft.com.mcas.ms/*",
+    "https://teams.cloud.microsoft.mcas.ms/*",
+    "https://api.openai.com/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://meet.google.com/*",
+        "https://teams.microsoft.com/*",
+        "https://teams.cloud.microsoft/*",
+        "https://teams.live.com/*",
+        "https://teams.microsoft.com.mcas.ms/*",
+        "https://teams.cloud.microsoft.mcas.ms/*"
+      ],
+      "js": [
+        "content/common.js",
+        "content/adapter-meet.js",
+        "content/adapter-teams.js",
+        "content/reader.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "start-listening": {
+      "suggested_key": {
+        "default": "Alt+Shift+L",
+        "mac": "Alt+Shift+L"
+      },
+      "description": "Listen to this tab (voice mode, German + English)"
+    }
+  }
+}

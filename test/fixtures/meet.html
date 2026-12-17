@@ -1,0 +1,109 @@
+<!doctype html>
+<!--
+  A small copy of Google Meet's in-call markup around live captions, based on
+  the anonymized DevTools capture in sanand0/tools (meetcaptions/__fixtures__)
+  and the selectors used by TranscripTonic and meetcaptioner (Sep 2026).
+  Served at https://meet.google.com/abc-defg-hij by the e2e test.
+  Add ?lobby to start in the waiting room.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Weekly Product Sync - Google Meet</title>
+    <style>
+      body { font: 14px sans-serif; margin: 0; background: #202124; color: #e8eaed; }
+      .vNKgIf { padding: 8px; max-height: 240px; overflow: auto; }
+      .nMcdL { margin: 6px 0; }
+      .NWpY1d { font-weight: bold; }
+    </style>
+  </head>
+  <body>
+    <div data-self-name="Sam Rowan"></div>
+    <main>
+      <div jsname="dsyhDe" class="iOzk7" id="captions-host"></div>
+      <div role="region" aria-label="Call controls" tabindex="0" id="controls">
+        <button type="button" id="cc" aria-label="Turn on captions"><i class="google-symbols" aria-hidden="true">closed_caption_off</i></button>
+        <button type="button" jsname="CQylAd" aria-label="Leave call"><i class="google-symbols" aria-hidden="true">call_end</i></button>
+      </div>
+    </main>
+
+    <script>
+      const host = document.getElementById('captions-host');
+      const cc = document.getElementById('cc');
+      const blocks = new Map(); // id -> element
+      let nextId = 1;
+      let region = null;
+      const pending = []; // blocks said while captions were off (kept for when they turn on)
+
+      if (location.search.includes('lobby')) cc.remove();
+
+      function blockElement(speaker, text) {
+        const el = document.createElement('div');
+        el.className = 'nMcdL bj4p3b';
+        el.innerHTML = '<div class="adE6rb"><img class="Z6byG r6DyN" alt="" src="data:,"><div class="KcIKyf jxFHg"><span class="NWpY1d"></span></div></div><div class="ygicle VbkSUe"></div>';
+        el.querySelector('.NWpY1d').textContent = speaker;
+        el.querySelector('.ygicle').textContent = text;
+        return el;
+      }
+
+      // Meet builds a new region every time captions are turned on.
+      function setCaptions(on) {
+        cc.setAttribute('aria-label', on ? 'Turn off captions' : 'Turn on captions');
+        cc.querySelector('i').textContent = on ? 'closed_caption' : 'closed_caption_off';
+        region?.remove();
+        region = null;
+        if (!on) return;
+        region = document.createElement('div');
+        region.tabIndex = 0;
+        region.setAttribute('role', 'region');
+        region.setAttribute('aria-label', 'Captions');
+        region.className = 'vNKgIf UDinHf';
+        region.innerHTML = '<div class="spacer"></div><button type="button" aria-label="Jump to bottom"><i class="google-symbols">arrow_downward</i></button>';
+        // The rebuilt region has new elements for the earlier captions.
+        for (const [id, el] of blocks) {
+          const copy = el.cloneNode(true);
+          blocks.set(id, copy);
+          region.insertBefore(copy, region.querySelector('.spacer'));
+        }
+        host.append(region);
+      }
+
+      cc.addEventListener('click', () => setCaptions(cc.querySelector('i').textContent === 'closed_caption_off'));
+
+      window.fixture = {
+        admit() {
+          document.getElementById('controls').prepend(cc);
+        },
+        captions: setCaptions,
+        // A new caption block. Returns its id.
+        say(speaker, text) {
+          const id = nextId++;
+          const el = blockElement(speaker, text);
+          blocks.set(id, el);
+          region?.insertBefore(el, region.querySelector('.spacer'));
+          return id;
+        },
+        // Meet keeps the whole turn in one block and rewrites it as words arrive.
+        setText(id, text) {
+          blocks.get(id).querySelector('.ygicle').textContent = text;
+        },
+        // Says a sentence word by word, like live captions do.
+        speak(speaker, sentence, stepMs = 120) {
+          const words = sentence.split(' ');
+          const id = window.fixture.say(speaker, words[0]);
+          words.slice(1).forEach((_, i) => {
+            setTimeout(() => window.fixture.setText(id, words.slice(0, i + 2).join(' ')), stepMs * (i + 1));
+          });
+          return id;
+        },
+        // Meet sometimes re-draws a block as a new element with the same text.
+        redraw(id) {
+          const old = blocks.get(id);
+          const copy = old.cloneNode(true);
+          old.replaceWith(copy);
+          blocks.set(id, copy);
+        },
+      };
+    </script>
+  </body>
+</html>
